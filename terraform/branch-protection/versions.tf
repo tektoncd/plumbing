@@ -13,7 +13,7 @@
 # limitations under the License.
 
 terraform {
-  required_version = ">= 1.5"
+  required_version = ">= 1.7"
 
   # Store state in a Kubernetes Secret so it persists across ephemeral
   # Tekton TaskRun pods. Without this, every run would start with empty
@@ -28,7 +28,7 @@ terraform {
   required_providers {
     github = {
       source  = "integrations/github"
-      version = "= 6.13.0"
+      version = "~> 6.13"
     }
   }
 }

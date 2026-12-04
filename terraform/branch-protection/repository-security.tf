@@ -12,49 +12,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# tekton-kueue is the pilot for the repository security baseline tracked in
+# Explicitly enrolled repositories for the security baseline tracked in
 # https://github.com/tektoncd/plumbing/issues/3748.
-resource "github_repository" "tekton_kueue" {
-  name         = "tekton-kueue"
-  description  = "Kueue extension for Tekton"
-  homepage_url = "https://tekton.dev"
-  visibility   = "public"
+resource "github_repository" "security" {
+  for_each = var.repository_security
 
-  has_issues      = true
-  has_projects    = true
-  has_wiki        = true
-  has_discussions = false
-  is_template     = false
-
-  allow_merge_commit     = true
-  allow_squash_merge     = true
-  allow_rebase_merge     = true
-  allow_auto_merge       = false
-  allow_update_branch    = false
-  delete_branch_on_merge = false
-
-  merge_commit_title          = "MERGE_MESSAGE"
-  merge_commit_message        = "PR_TITLE"
-  squash_merge_commit_title   = "COMMIT_OR_PR_TITLE"
-  squash_merge_commit_message = "COMMIT_MESSAGES"
-
-  web_commit_signoff_required = false
-  archived                    = false
-
-  topics = [
-    "hacktoberfest",
-    "kueue",
-    "pipelines",
-    "tekton",
-  ]
+  name = each.key
 
   security_and_analysis {
     secret_scanning {
-      status = "enabled"
+      status = each.value.secret_scanning
     }
 
     secret_scanning_push_protection {
-      status = "enabled"
+      status = each.value.secret_scanning_push_protection
     }
   }
 
@@ -62,40 +33,86 @@ resource "github_repository" "tekton_kueue" {
 
   lifecycle {
     prevent_destroy = true
+
+    # These optional attributes have defaults (including zero values) rather
+    # than being computed from GitHub. Omission alone would reset UI settings.
+    # Other omitted optional+computed attributes retain their remote values.
+    ignore_changes = [
+      description,
+      homepage_url,
+      has_issues,
+      has_discussions,
+      has_projects,
+      has_downloads,
+      has_wiki,
+      is_template,
+      allow_merge_commit,
+      allow_squash_merge,
+      allow_rebase_merge,
+      allow_auto_merge,
+      allow_update_branch,
+      delete_branch_on_merge,
+      merge_commit_title,
+      merge_commit_message,
+      squash_merge_commit_title,
+      squash_merge_commit_message,
+      auto_init,
+      license_template,
+      gitignore_template,
+      archived,
+      pages,
+      template,
+      security_and_analysis[0].advanced_security,
+    ]
   }
 }
 
-resource "github_repository_vulnerability_alerts" "tekton_kueue" {
-  repository = github_repository.tekton_kueue.name
-  enabled    = true
+resource "github_repository_vulnerability_alerts" "security" {
+  for_each = var.repository_security
+
+  repository = github_repository.security[each.key].name
+  enabled    = each.value.vulnerability_alerts
 }
 
-resource "github_repository_dependabot_security_updates" "tekton_kueue" {
-  repository = github_repository.tekton_kueue.name
-  enabled    = true
+resource "github_repository_dependabot_security_updates" "security" {
+  for_each = var.repository_security
 
-  depends_on = [github_repository_vulnerability_alerts.tekton_kueue]
+  repository = github_repository.security[each.key].name
+  enabled    = each.value.dependabot_security_updates
+
+  depends_on = [github_repository_vulnerability_alerts.security]
 }
 
-resource "github_workflow_repository_permissions" "tekton_kueue" {
-  repository                       = github_repository.tekton_kueue.name
-  default_workflow_permissions     = "read"
-  can_approve_pull_request_reviews = false
-}
+resource "github_workflow_repository_permissions" "security" {
+  for_each = var.repository_security
 
-import {
-  to = github_repository.tekton_kueue
-  id = "tekton-kueue"
-}
-
-import {
-  to = github_repository_vulnerability_alerts.tekton_kueue
-  id = "tekton-kueue"
+  repository                       = github_repository.security[each.key].name
+  default_workflow_permissions     = each.value.default_workflow_permissions
+  can_approve_pull_request_reviews = each.value.can_approve_pull_request_reviews
 }
 
 import {
-  to = github_workflow_repository_permissions.tekton_kueue
-  id = "tekton-kueue"
+  for_each = var.repository_security
+  to       = github_repository.security[each.key]
+  id       = each.key
+}
+
+import {
+  for_each = var.repository_security
+  to       = github_repository_vulnerability_alerts.security[each.key]
+  id       = each.key
+}
+
+import {
+  for_each = var.repository_security
+  to       = github_repository_dependabot_security_updates.security[each.key]
+  id       = each.key
+}
+
+import {
+  for_each = var.repository_security
+  to       = github_workflow_repository_permissions.security[each.key]
+  id       = each.key
 }
 
 # The GitHub provider does not currently expose private vulnerability
