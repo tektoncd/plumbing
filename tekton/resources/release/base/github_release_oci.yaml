@@ -125,26 +125,60 @@ spec:
 
         The Rekor UUID for this release is \`${REKOR_UUID}\`
 
-        Obtain the attestation:
+        Obtain the expected signer identity, OIDC issuer, and provenance predicate
+        type from the project's trusted release policy. For keyless releases,
+        verify each image's attestation before inspecting its payload:
         ${BQ}${BQ}${BQ}shell
-        REKOR_UUID=${REKOR_UUID}
-        rekor-cli get --uuid \$REKOR_UUID --format json | jq -r .Attestation | jq .
+        set -eu
+        : "\${TEKTON_SIGNER_IDENTITY:?Set the trusted release signer identity}"
+        : "\${TEKTON_OIDC_ISSUER:?Set the trusted release OIDC issuer}"
+        : "\${TEKTON_PREDICATE_TYPE:?Set the expected SLSA predicate type URI}"
+        RELEASE_FILE=https://infra.tekton.dev/tekton-releases/${TEKTON_PROJECT}/previous/${VERSION}/release.yaml
+        curl -fsSL "\$RELEASE_FILE" -o release.yaml
+        : > attestations.json
+        for image in \$(awk '\$1 == "image:" {print \$2}' release.yaml | sort -u); do
+          cosign verify-attestation \\
+            --certificate-identity "\$TEKTON_SIGNER_IDENTITY" \\
+            --certificate-oidc-issuer "\$TEKTON_OIDC_ISSUER" \\
+            --type "\$TEKTON_PREDICATE_TYPE" \\
+            --check-claims=true "\$image" > verified-envelope.json
+          jq -er '.payload | @base64d | fromjson' verified-envelope.json >> attestations.json
+        done
+        test -s attestations.json
+        jq . attestations.json
         ${BQ}${BQ}${BQ}
 
-        Verify that all container images in the attestation are in the release file:
+        Cosign verifies the signature and transparency-log inclusion, and checks
+        the attestation subject against the image digest. Keep the immutable
+        image references from release.yaml. Projects using key-based signing
+        should use their trusted public key with ${BQ}--key${BQ} instead of the
+        certificate identity and issuer flags.
+
+        Before accepting the release, check the verified provenance against the
+        expected release Pipeline or Task and its exact run identity, including
+        the run UID. For SLSA v0.2, inspect ${BQ}predicate.invocation${BQ} and
+        ${BQ}predicate.metadata.buildInvocationId${BQ}; for SLSA v1, inspect
+        ${BQ}predicate.buildDefinition${BQ} and
+        ${BQ}predicate.runDetails.metadata.invocationId${BQ}. These claims must
+        match the trusted release execution; reject missing or mismatched claims.
+        A valid signature and matching image digest alone do not identify the
+        expected release run.
+
+        The Rekor UUID above identifies the entry supplied by the release
+        execution. Image-based lookup does not select attestations by that UUID,
+        and the example does not establish that they came from that exact entry.
+        Use the verified signer and Pipeline/Task run claims to establish the
+        release origin. If an exact UUID match is required, also compare the
+        supplied Rekor entry with the verified attestation.
+
+        Check that all container images in the verified attestations are in the release file:
         ${BQ}${BQ}${BQ}shell
-        RELEASE_FILE=https://infra.tekton.dev/tekton-releases/${TEKTON_PROJECT}/previous/${VERSION}/release.yaml
-        REKOR_UUID=${REKOR_UUID}
-
         # Obtains the list of images with sha from the attestation
-        REKOR_ATTESTATION_IMAGES=\$(rekor-cli get --uuid "\$REKOR_UUID" --format json | jq -r .Attestation | jq -r '.subject[]|.name + ":${VERSION}@sha256:" + .digest.sha256')
-
-        # Download the release file
-        curl -L "\$RELEASE_FILE" > release.yaml
+        ATTESTATION_IMAGES=\$(jq -r '.subject[]|.name + ":${VERSION}@sha256:" + .digest.sha256' attestations.json)
 
         # For each image in the attestation, match it to the release file
-        for image in \$REKOR_ATTESTATION_IMAGES; do
-          printf \$image; grep -q \$image release.yaml && echo " ===> ok" || echo " ===> no match";
+        for image in \$ATTESTATION_IMAGES; do
+          printf '%s' "\$image"; grep -Fq -- "\$image" release.yaml && echo " ===> ok" || echo " ===> no match";
         done
         ${BQ}${BQ}${BQ}
 
