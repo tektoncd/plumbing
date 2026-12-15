@@ -12,6 +12,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+variable "repository_security" {
+  description = "Repositories enrolled in the security baseline, with explicit per-repository exceptions"
+  type = map(object({
+    secret_scanning                  = optional(string, "enabled")
+    secret_scanning_push_protection  = optional(string, "enabled")
+    vulnerability_alerts             = optional(bool, true)
+    dependabot_security_updates      = optional(bool, true)
+    default_workflow_permissions     = optional(string, "read")
+    can_approve_pull_request_reviews = optional(bool, false)
+  }))
+  default = {
+    tekton-kueue = {}
+  }
+}
+
 # Repository-specific status check contexts
 variable "repo_status_checks" {
   description = "Map of repository names to their required status check contexts"
