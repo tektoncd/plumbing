@@ -72,7 +72,7 @@ SSL Certificate are generated automatically using a `ClusterIssuer` managed by
 [cert-manager](https://github.com/jetstack/cert-manager/).
 
 - To install `cert-manager` follow this
-  [guide](https://docs.cert-manager.io/en/latest/getting-started/)
+  [guide](https://cert-manager.io/docs/installation/)
 - To deploy the `ClusterIssuer`:
 
 ```bash
@@ -137,10 +137,10 @@ which shows Stackdriver log entries for PipelineRuns.
 ## Manifests
 
 Manifests for various resources are deployed to the `dogfooding` clusters from different repositories.
-For the plumbing repo, manifest are applied nightly through two cronjobs:
+For the plumbing repo, manifests are synced by Argo CD from folders under:
 
-- [tekton](https://github.com/tektoncd/plumbing/tree/main/tekton/cronjobs/dogfooding/manifests/plumbing-tekton)
-- [tekton-cronjobs](https://github.com/tektoncd/plumbing/tree/main/tekton/cronjobs/dogfooding/manifests/plumbing-tekton-cronjobs)
+- [tekton](https://github.com/tektoncd/plumbing/tree/main/tekton)
+- [tekton-cronjobs](https://github.com/tektoncd/plumbing/tree/main/tekton/cronjobs)
 
 Manifests from other repos (pipeline, dashboard and triggers) are applied manually for now.
 
