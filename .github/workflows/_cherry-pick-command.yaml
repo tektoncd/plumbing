@@ -47,7 +47,7 @@ jobs:
       message: ${{ steps.parse-args.outputs.message }}
     steps:
       - name: Add reaction to trigger comment
-        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
         with:
           token: ${{ secrets.CHATOPS_TOKEN }}
           repository: ${{ github.event.client_payload.github.payload.repository.full_name }}
@@ -76,7 +76,7 @@ jobs:
 
       - name: Comment on error
         if: steps.parse-args.outputs.error == 'true'
-        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
         with:
           token: ${{ secrets.CHATOPS_TOKEN }}
           repository: ${{ github.event.client_payload.github.payload.repository.full_name }}
@@ -296,7 +296,7 @@ jobs:
 
       - name: Comment on updated PR
         if: steps.cherry-pick.outcome == 'success' && steps.cherry-pick.outputs.updated_pr == 'true'
-        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
         with:
           token: ${{ secrets.CHATOPS_TOKEN }}
           repository: ${{ github.event.client_payload.github.payload.repository.full_name }}
@@ -310,7 +310,7 @@ jobs:
 
       - name: Comment on success
         if: steps.cherry-pick.outcome == 'success' && steps.cherry-pick.outputs.existing_pr_url == ''
-        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
         with:
           token: ${{ secrets.CHATOPS_TOKEN }}
           repository: ${{ github.event.client_payload.github.payload.repository.full_name }}
@@ -326,7 +326,7 @@ jobs:
 
       - name: Comment on failure
         if: steps.cherry-pick.outcome == 'failure'
-        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
         with:
           token: ${{ secrets.CHATOPS_TOKEN }}
           repository: ${{ github.event.client_payload.github.payload.repository.full_name }}
