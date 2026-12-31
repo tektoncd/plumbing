@@ -19,6 +19,6 @@ find info on:
   [principles](https://github.com/tektoncd/community/blob/main/standards.md#principles),
   [commit messages](https://github.com/tektoncd/community/blob/main/standards.md#commit-messages)
   and [code](https://github.com/tektoncd/community/blob/main/standards.md#coding-standards)
-* [Processes](https://github.com/tektoncd/community/blob/main/process.md) like
+* [Processes](https://github.com/tektoncd/community/blob/main/process/README.md) like
   [reviews](https://github.com/tektoncd/community/blob/main/process/README.md)
   and [becoming an OWNER](https://github.com/tektoncd/community/blob/main/process/contributor-ladder.md)
